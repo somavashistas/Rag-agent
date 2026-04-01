@@ -1,0 +1,21 @@
+# Core LangChain ecosystem
+langchain
+langchain-core
+langchain-community
+
+# Ollama integration
+langchain-ollama
+
+# Vector store
+langchain-chroma
+chromadb
+
+# Data handling
+pandas
+
+# Utilities
+typing-extensions
+
+# Optional but recommended
+python-dotenv
+tqdm
