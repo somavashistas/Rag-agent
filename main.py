@@ -1,6 +1,6 @@
 from langchain_ollama import OllamaLLM
 from langchain_core.prompts import ChatPromptTemplate
-from vector import retriever
+from vector import retriever, filter_docs
 import logging
 import traceback
 
@@ -17,23 +17,29 @@ def initialize_llm(model_name: str = "llama3.2"):
 
 def create_chain(model):
     template = """
-You are a movie expert.
+You are a movie recommendation expert.
 
-ONLY use the provided movie data to answer the question.
-DO NOT use any external knowledge.
+STRICT RULES:
+- Only use the provided movie data
+- Do NOT use external knowledge
+- If unsure, say: "Not enough data available"
 
-Movie data:
+TASK:
+Answer the question using ONLY the given movies.
+
+FORMAT:
+- Recommended Movies:
+  1. <Movie Name> - <Short reason>
+  2. <Movie Name> - <Short reason>
+
+- Explanation:
+  <Why these movies match the query>
+
+MOVIE DATA:
 {movies}
 
-Question:
+QUESTION:
 {question}
-
-Instructions:
-- Recommend only movies from the provided data
-- Do not add any new movies
-- If not enough data, say: "Not enough data available"
-
-Answer:
 """
 
     prompt = ChatPromptTemplate.from_template(template)
@@ -48,6 +54,18 @@ def format_movies(docs):
         formatted.append(f"\nMovie {i}:\n{doc.page_content}")
 
     return "\n".join(formatted)
+
+def rerank_docs(query, docs):
+    scored = []
+
+    for doc in docs:
+        score = query.lower() in doc.page_content.lower()
+        scored.append((score, doc))
+
+    # Sort: True > False
+    scored.sort(reverse=True, key=lambda x: x[0])
+
+    return [doc for _, doc in scored[:3]]
 
 def main():
     try:
@@ -71,6 +89,12 @@ def main():
                 logger.info(f"Question: {question}")
 
                 docs = retriever.invoke(question)
+                docs = rerank_docs(question, docs)
+                docs = filter_docs(docs)
+
+                logger.info(f"Retrieved {len(docs)} docs")
+                for d in docs:
+                    logger.info(f"Doc: {d.metadata.get('title')}")
 
                 if not docs:
                     print("No relevant movies found.")

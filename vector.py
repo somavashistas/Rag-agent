@@ -37,7 +37,7 @@ class MovieVectorStore:
 
         self._initialize_vector_store()
 
-        self.retriever = self.vector_store.as_retriever(search_kwargs={"k": 3})
+        self.retriever = self.vector_store.as_retriever(search_kwargs={"k": 10})
 
         logger.info(f"Initialized in {time.time() - start_time:.2f}s")
 
@@ -52,14 +52,9 @@ class MovieVectorStore:
 
             for i, row in self.df.iterrows():
                 content = f"""
-                Title: {row.get('Title')}
-                Genre: {row.get('Genre')}
-                Description: {row.get('Description')}
-                Director: {row.get('Director')}
-                Actors: {row.get('Actors')}
-                Year: {row.get('Year')}
-                Rating: {row.get('Rating')}
-                """
+{row.get('Title')} is a {row.get('Genre')} movie.
+Description: {row.get('Description')}
+"""
 
                 doc = Document(
                     page_content=content,
@@ -83,6 +78,9 @@ class MovieVectorStore:
             logger.info("Adding documents to vector DB...")
             self.vector_store.add_documents(documents=documents, ids=ids)
             logger.info(f"Added {len(documents)} movies.")
+
+def filter_docs(docs, min_rating=7.5):
+    return [doc for doc in docs if float(doc.metadata.get("rating", 0)) >= min_rating]
 
 # Initialize
 vector_store = MovieVectorStore()
